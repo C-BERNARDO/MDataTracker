@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='7' fill='%23141a16'/%3E%3Ccircle cx='13' cy='13' r='6.5' fill='rgba(0%2C255%2C136%2C0.10)' stroke='%2300FF88' stroke-width='2'/%3E%3Crect x='9.5' y='11' width='7' height='1.8' rx='0.9' fill='rgba(0%2C255%2C136%2C0.62)'/%3E%3Crect x='9.5' y='13.6' width='5' height='1.8' rx='0.9' fill='rgba(0%2C255%2C136%2C0.42)'/%3E%3Crect x='9.5' y='16.2' width='6' height='1.8' rx='0.9' fill='rgba(0%2C255%2C136%2C0.28)'/%3E%3Cline x1='18' y1='18' x2='27' y2='27' stroke='%2300FF88' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"/>
+  <link rel="stylesheet" href="main.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb--1"></div>
+  <div class="bg-orb bg-orb--2"></div>
+  <div class="bg-scanline"></div>
+
+  <!-- Top Navigation Bar -->
+  <nav class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="logoBg" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1c221e"/>
+              <stop offset="100%" stop-color="#111610"/>
+            </linearGradient>
+            <linearGradient id="logoRing" x1="8" y1="8" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00FF88"/>
+              <stop offset="100%" stop-color="#00C853"/>
+            </linearGradient>
+            <clipPath id="logoLensClip">
+              <circle cx="14" cy="14" r="7.5"/>
+            </clipPath>
+          </defs>
+          <!-- tile -->
+          <rect width="34" height="34" rx="8" fill="url(#logoBg)"/>
+          <rect width="34" height="34" rx="8" fill="none" stroke="rgba(0,255,136,0.09)" stroke-width="1"/>
+          <!-- lens glow fill -->
+          <circle cx="14" cy="14" r="7.5" fill="rgba(0,255,136,0.11)"/>
+          <!-- data rows clipped inside lens -->
+          <g clip-path="url(#logoLensClip)">
+            <rect x="9.5" y="11.5" width="9" height="1.8" rx="0.9" fill="rgba(0,255,136,0.65)"/>
+            <rect x="9.5" y="14.2" width="6.5" height="1.8" rx="0.9" fill="rgba(0,255,136,0.42)"/>
+            <rect x="9.5" y="16.9" width="7.5" height="1.8" rx="0.9" fill="rgba(0,255,136,0.28)"/>
+          </g>
+          <!-- lens ring -->
+          <circle cx="14" cy="14" r="7.5" stroke="url(#logoRing)" stroke-width="2" fill="none"/>
+          <!-- handle -->
+          <line x1="19.8" y1="19.8" x2="27" y2="27" stroke="url(#logoRing)" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">Data Tracker</span>
+        <span class="brand-tagline">Account Finder</span>
+      </div>
+    </div>
+
+    <div class="topbar-center" id="fileStatusPill" style="display:none;">
+      <!-- Loading state (shown while reading) -->
+      <div class="pill-loader" id="pillLoader" style="display:none;">
+        <div class="pill-loader-spinner">
+          <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="10" r="7.5" stroke="rgba(0,255,136,0.15)" stroke-width="2"/>
+            <path class="spinner-arc" d="M10 2.5 A7.5 7.5 0 0 1 17.5 10" stroke="url(#spinGrad)" stroke-width="2" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="spinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00FF88" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#00FF88"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="pill-loader-bars">
+          <span class="plb plb--1"></span>
+          <span class="plb plb--2"></span>
+          <span class="plb plb--3"></span>
+        </div>
+        <span class="pill-loader-text" id="pillLoaderText"></span>
+      </div>
+      <!-- Normal state (ok / err) -->
+      <span class="pill-dot" id="pillDot"></span>
+      <span class="pill-text" id="pillText"></span>
+      <span class="pill-count" id="pillCount"></span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn-nav-change" id="changeFileBtn" style="display:none;" title="Upload a different file">
+        <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 8a6 6 0 1 0 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M2 4v4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Change File</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Upload Screen (shown initially, full viewport) -->
+  <div class="upload-screen" id="uploadScreen">
+    <div class="upload-screen-inner">
+      <div class="upload-drop-area" id="uploadZone">
+        <p class="upload-drop-desc">Drag &amp; drop your Excel file here, or</p>
+        <button class="btn-upload-main" id="browseBtn">Choose File</button>
+        <p class="upload-drop-hint">Supports <strong>.xlsx</strong> and <strong>.xls</strong> — reads the <strong>ACTIVE</strong> sheet</p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell (hidden until file loaded) -->
+  <div class="app-shell" id="appShell" style="display:none;">
+
+    <!-- LEFT PANEL -->
+    <aside class="panel panel--left">
+      <div class="left-search" id="searchPanel">
+
+        <div class="search-header">
+          <div class="search-header-icon">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="search-header-title">Find Account</h2>
+            <p class="search-header-sub">Search by account no., name, email, or mobile</p>
+          </div>
+        </div>
+
+        <div class="search-field-wrap">
+          <div class="search-input-group">
+            <span class="search-icon-prefix">
+              <svg viewBox="0 0 20 20" fill="none">
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="searchInput"
+              class="search-input"
+              placeholder="Account no., name, email, or mobile…"
+              autocomplete="off"
+            />
+            <button class="btn-clear-search" id="clearBtn" title="Clear" style="display:none;">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="search-tips" id="searchTips">
+          <div class="tip-item">
+            <span class="tip-key">Acct#</span>
+            <span class="tip-desc">Search by account number</span>
+          </div>
+          <div class="tip-item">
+            <span class="tip-key">Name</span>
+            <span class="tip-desc">Search by full or partial name</span>
+          </div>
+          <div class="tip-item">
+            <span class="tip-key">Email</span>
+            <span class="tip-desc">Search by email address</span>
+          </div>
+          <div class="tip-item">
+            <span class="tip-key">Mobile</span>
+            <span class="tip-desc">Search by full or partial mobile number</span>
+          </div>
+        </div>
+
+        <div class="result-list" id="resultList" style="display:none;"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL -->
+    <main class="panel panel--right">
+
+      <!-- Idle State -->
+      <div class="right-empty" id="resultIdle">
+        <div class="empty-glow-ring"></div>
+        <div class="empty-illustration">
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="58" stroke="rgba(0,255,136,0.08)" stroke-width="1" stroke-dasharray="3 4"/>
+            <circle cx="60" cy="60" r="42" stroke="rgba(0,255,136,0.05)" stroke-width="1" stroke-dasharray="2 5"/>
+            <rect x="38" y="32" width="44" height="56" rx="8" fill="rgba(0,255,136,0.04)" stroke="rgba(0,255,136,0.12)" stroke-width="1.2"/>
+            <rect x="46" y="45" width="28" height="2.5" rx="1.25" fill="rgba(0,255,136,0.15)"/>
+            <rect x="46" y="53" width="20" height="2.5" rx="1.25" fill="rgba(0,255,136,0.1)"/>
+            <rect x="46" y="61" width="24" height="2.5" rx="1.25" fill="rgba(0,255,136,0.1)"/>
+            <rect x="46" y="69" width="16" height="2.5" rx="1.25" fill="rgba(0,255,136,0.07)"/>
+            <circle cx="60" cy="90" r="9" fill="rgba(0,255,136,0.06)" stroke="rgba(0,255,136,0.15)" stroke-width="1.2"/>
+            <circle cx="58" cy="88" r="3.5" stroke="rgba(0,255,136,0.4)" stroke-width="1.5"/>
+            <path d="M60.5 90.5l2.5 2.5" stroke="rgba(0,255,136,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="empty-title">No record selected</h3>
+        <p class="empty-desc" id="emptyDesc">Search for an account to view its full details here</p>
+      </div>
+
+      <!-- Match Card -->
+      <div class="record-card" id="resultCard" style="display:none;">
+
+        <div class="record-header">
+
+          <div class="record-identity">
+            <div class="record-identity-info">
+              <h2 class="record-name" id="resultName"></h2>
+              <div class="record-contact-info">
+                <div class="contact-info-item" id="rowHeaderEmail">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M1 5l7 5 7-5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                  <span class="contact-info-value" id="headerEmail"></span>
+                </div>
+                <div class="contact-info-item" id="rowHeaderMobile">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="4" y="1" width="8" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="12.5" r=".75" fill="currentColor"/></svg>
+                  <span class="contact-info-value" id="headerMobile"></span>
+                </div>
+                <div class="contact-info-item" id="rowHeaderBirthday">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h14M5 1v4M11 1v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  <span class="contact-info-value" id="headerBirthday"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADDRESS, WORK & REFERENCE INFO SECTION (Three-Column Layout) -->
+        <div class="address-work-reference-container">
+
+          <!-- Left Column: Address Information -->
+          <div class="info-column info-column--addresses">
+            <div class="column-header">
+              <div class="column-header-icon column-header-icon--teal">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 1C5.24 1 3 3.24 3 6c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+              </div>
+              <span>Address</span>
+            </div>
+
+            <div class="info-card" id="rowPermanent">
+              <div class="info-card-row">
+                <div class="field-icon field-icon--teal">
+                  <svg viewBox="0 0 16 16" fill="none"><path d="M8 1C5.24 1 3 3.24 3 6c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Permanent</span>
+                  <span class="field-value" id="detailPermanentAddress"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card" id="rowPresent">
+              <div class="info-card-row">
+                <div class="field-icon field-icon--green">
+                  <svg viewBox="0 0 16 16" fill="none"><path d="M8 1C5.24 1 3 3.24 3 6c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 13.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Current</span>
+                  <span class="field-value" id="detailPresentAddress"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Middle Column: Employment Information -->
+          <div class="info-column info-column--employment">
+            <div class="column-header">
+              <div class="column-header-icon column-header-icon--blue">
+                <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.5"/></svg>
+              </div>
+              <span>Employment</span>
+            </div>
+
+            <div class="info-card" id="rowEmployment">
+              <div class="info-card-row">
+                <div class="field-icon field-icon--blue">
+                  <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 13.5c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Employer</span>
+                  <span class="field-value" id="detailEmployment"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card" id="rowNatureOfWork">
+              <div class="info-card-row">
+                <div class="field-icon field-icon--purple">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.5"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Nature of Work</span>
+                  <span class="field-value" id="detailNatureOfWork"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Reference Information -->
+          <div class="info-column info-column--reference">
+            <div class="column-header">
+              <div class="column-header-icon column-header-icon--amber">
+                <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 13.5c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </div>
+              <span>Reference</span>
+            </div>
+
+            <div class="ref-card-inline" id="refAvatarInline">
+              <div class="ref-card-header-inline">
+                <div class="ref-avatar-inline ref-avatar-inline--icon">
+                  <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 13.5c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+                <div class="ref-identity-inline">
+                  <span class="ref-name-inline" id="detailRefNameInline">—</span>
+                  <span class="ref-relationship-inline" id="detailRefRelationshipInline" style="display:none;">—</span>
+                </div>
+              </div>
+              <div class="ref-detail-inline">
+                <div class="field-icon field-icon--green">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="4" y="1" width="8" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="12.5" r=".75" fill="currentColor"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Mobile</span>
+                  <span class="field-value" id="detailRefMobileInline">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="tab-content" id="tabContent">
+
+          <!-- ACCOUNT SECTION -->
+          <div class="section-label">Account</div>
+          <div class="tab-pane tab-pane--active" id="tab-account">
+            <div class="fields-grid">
+
+              <div class="field-item" id="rowAccountNumber">
+                <div class="field-icon field-icon--green">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4 7h4M4 10h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Account Number</span>
+                  <span class="field-value field-value--mono" id="resultAccount"></span>
+                </div>
+              </div>
+
+              <div class="field-item" id="rowAccountId">
+                <div class="field-icon field-icon--green">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4 7h4M4 10h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Account ID</span>
+                  <span class="field-value field-value--mono" id="detailAccountId"></span>
+                </div>
+              </div>
+
+              <div class="field-item" id="rowDpd">
+                <div class="field-icon field-icon--red">
+                  <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v4M8 11v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">DPD</span>
+                  <span class="field-value field-value--dpd" id="detailDpd"></span>
+                </div>
+              </div>
+
+              <div class="field-item" id="rowPlacement">
+                <div class="field-icon field-icon--purple">
+                  <svg viewBox="0 0 16 16" fill="none"><path d="M2 4h12v8a2 2 0 01-2 2H4a2 2 0 01-2-2V4z" stroke="currentColor" stroke-width="1.5"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.5"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Placement</span>
+                  <span class="field-value" id="detailPlacement"></span>
+                </div>
+              </div>
+
+              <div class="field-item" id="rowApproveDate">
+                <div class="field-icon field-icon--teal">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 8.5l2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Approve Date</span>
+                  <span class="field-value" id="detailApproveDate"></span>
+                </div>
+              </div>
+
+              <div class="field-item" id="rowEndoDate">
+                <div class="field-icon field-icon--amber">
+                  <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h14M5 1v4M11 1v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+                <div class="field-body">
+                  <span class="field-label">Endo Date</span>
+                  <span class="field-value" id="detailEndoDate"></span>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="financial-overview">
+              <div class="fin-overview-title">
+                <svg viewBox="0 0 14 14" fill="none" style="width:12px;height:12px;display:inline-block;margin-right:6px;vertical-align:middle;opacity:0.6;">
+                  <path d="M1 7h12M7 1v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                Financial Overview
+              </div>
+
+              <div class="fin-overview-body">
+
+                <!-- Left: Financials -->
+                <div class="fin-left">
+                  <div class="fin-row fin-row--primary">
+                    <div class="fin-row-icon fin-row-icon--blue">
+                      <svg viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </div>
+                    <div class="fin-row-body">
+                      <span class="fin-row-label">Total Amount Due</span>
+                      <span class="fin-row-value fin-row-value--primary" id="detailTotalAmountDue">—</span>
+                    </div>
+                  </div>
+                  <div class="fin-row">
+                    <div class="fin-row-icon fin-row-icon--teal">
+                      <svg viewBox="0 0 14 14" fill="none"><rect x="1" y="2" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4 6h4M4 9h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                    </div>
+                    <div class="fin-row-body">
+                      <span class="fin-row-label">Principal Balance</span>
+                      <span class="fin-row-value" id="detailPrincipalBalance">—</span>
+                    </div>
+                  </div>
+                  <div class="fin-row">
+                    <div class="fin-row-icon fin-row-icon--amber">
+                      <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M7 4.5v3l2 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="fin-row-body">
+                      <span class="fin-row-label">Fees Dues</span>
+                      <span class="fin-row-value" id="detailFeesDues">—</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="fin-divider"></div>
+
+                <!-- Right: Discount Calculator -->
+                <div class="fin-right" id="rowDiscountInput">
+                  <div class="fin-calc-header">
+                    <div class="fin-calc-icon">
+                      <svg viewBox="0 0 14 14" fill="none"><circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" stroke-width="1.3"/><circle cx="9.5" cy="9.5" r="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 11.5L11.5 2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    </div>
+                    <div>
+                      <div class="fin-calc-title">Discount Calculator</div>
+                      <div class="fin-calc-sub">Fee reduction</div>
+                    </div>
+                  </div>
+
+                  <div class="fin-calc-input-row">
+                    <label class="fin-calc-label">Less Fees Dues</label>
+                    <div class="fin-calc-input-wrap">
+                      <input type="number" id="discountInput" class="fin-calc-input" min="0" max="100" step="0.01" placeholder="0" autocomplete="off"/>
+                      <span class="fin-calc-pct">%</span>
+                    </div>
+                  </div>
+
+                  <div class="fin-calc-results">
+                    <div class="fin-calc-result-row">
+                      <span class="fin-calc-result-label">Adjusted Fees</span>
+                      <span class="fin-calc-result-value" id="detailAdjFeesDues">—</span>
+                    </div>
+                    <div class="fin-calc-result-row fin-calc-result-row--highlight">
+                      <span class="fin-calc-result-label">Discounted Balance</span>
+                      <span class="fin-calc-result-value fin-calc-result-value--highlight" id="detailDiscountedBalance">—</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Not Found -->
+      <div class="right-not-found" id="resultNotFound" style="display:none;">
+        <div class="nf-icon-wrap">
+          <svg viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="38" stroke="rgba(239,68,68,0.15)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="35" cy="35" r="16" stroke="rgba(239,68,68,0.4)" stroke-width="2"/>
+            <path d="M47 47l12 12" stroke="rgba(239,68,68,0.4)" stroke-width="2" stroke-linecap="round"/>
+            <line x1="29" y1="29" x2="41" y2="41" stroke="rgba(239,68,68,0.5)" stroke-width="2" stroke-linecap="round"/>
+            <line x1="41" y1="29" x2="29" y2="41" stroke="rgba(239,68,68,0.5)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="nf-title">No record found</h3>
+        <p class="nf-desc">No match for <strong class="nf-query" id="notFoundQuery"></strong></p>
+        <p class="nf-hint">Try searching by account number, full name, or email</p>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
