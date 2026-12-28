@@ -1,0 +1,5 @@
+streamlit>=1.64
+pandas
+python-calamine
+xlrd
+msoffcrypto-tool
