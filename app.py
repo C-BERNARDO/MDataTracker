@@ -3,6 +3,21 @@
 Install:  pip install streamlit pandas python-calamine msoffcrypto-tool
 Run:      streamlit run app.py --server.address localhost --browser.gatherUsageStats false --theme.base light --theme.primaryColor "#00B464" --theme.backgroundColor "#F5F8F6" --theme.secondaryBackgroundColor "#FFFFFF" --theme.textColor "#0B1F16"
 """
+import subprocess
+import sys
+from pathlib import Path
+
+# "py app.py" restarts itself through Streamlit, using the .venv folder
+if __name__ == "__main__" and "streamlit" not in sys.modules:
+    venv = Path(__file__).resolve().with_name(".venv") / "Scripts" / "python.exe"
+    sys.exit(subprocess.call([
+        str(venv) if venv.exists() else sys.executable, "-m", "streamlit", "run", __file__,
+        "--server.address", "localhost", "--browser.gatherUsageStats", "false",
+        "--client.toolbarMode", "minimal", "--theme.base", "light",
+        "--theme.primaryColor", "#00B464", "--theme.backgroundColor", "#F5F8F6",
+        "--theme.secondaryBackgroundColor", "#FFFFFF", "--theme.textColor", "#0B1F16",
+    ]))
+
 import io
 import re
 from datetime import date, datetime, timedelta
@@ -285,6 +300,10 @@ st.html("""<style>
 [data-testid="stTextInputRootElement"]{border-radius:999px;background:#fff}
 [data-testid="stSidebar"] h1{color:#007a47}
 button[kind="primaryFormSubmit"]{background:#00d97a!important;border:0!important;color:#0b1f16!important;border-radius:999px}
+@media (max-width:640px){
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]{flex-flow:row wrap!important}
+[data-testid="stMain"] [data-testid="stColumn"]{flex:1 1 calc(50% - .5rem)!important;width:calc(50% - .5rem)!important;min-width:calc(50% - .5rem)!important}
+}
 </style>""")
 
 with st.sidebar:
